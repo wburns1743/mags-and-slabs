@@ -1,0 +1,6 @@
+INSERT INTO "Product" ("id", "name", "slug", "description", "price", "quantity", "category", "imageUrl", "manufacturer", "condition", "playerName", "team", "year", "setName", "cardNumber", "gradingCompany", "grade", "certNumber", "createdAt", "updatedAt")
+VALUES
+('prod_jordan_psa_10', '1986 Fleer Michael Jordan PSA 10', '1986-fleer-michael-jordan-psa-10', 'Iconic Michael Jordan rookie card graded PSA 10.', 29999.99, 1, 'SPORTS', NULL, 'Fleer', 'MINT', 'Michael Jordan', 'Chicago Bulls', 1986, 'Fleer', '57', 'PSA', '10', NULL, NOW(), NOW()),
+('prod_charizard_base_set', 'Pokemon Base Set Charizard', 'pokemon-base-set-charizard', 'Classic Base Set Charizard trading card.', 4999.99, 1, 'POKEMON', NULL, 'Pokemon', 'NEAR_MINT', NULL, NULL, NULL, 'Base Set', NULL, 'RAW', NULL, NULL, NOW(), NOW()),
+('prod_romance_dawn_box', 'One Piece Romance Dawn Booster Box', 'one-piece-romance-dawn-booster-box', 'Sealed One Piece Romance Dawn booster box.', 249.99, 15, 'ONEPIECE', NULL, 'Bandai', 'MINT', NULL, NULL, NULL, 'Romance Dawn', NULL, 'RAW', NULL, NULL, NOW(), NOW())
+ON CONFLICT ("slug") DO NOTHING;

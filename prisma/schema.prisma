@@ -1,0 +1,193 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  SELLER
+  STAFF
+  ADMIN
+}
+
+enum ProductCategory {
+  SPORTS
+  POKEMON
+  MAGIC
+  YUGIOH
+  ONEPIECE
+  LORCANA
+  MISC
+}
+
+enum ProductCondition {
+  MINT
+  NEAR_MINT
+  LIGHTLY_PLAYED
+  MODERATELY_PLAYED
+  HEAVILY_PLAYED
+  DAMAGED
+}
+
+enum GradingCompany {
+  PSA
+  BGS
+  CGC
+  SGC
+  RAW
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model User {
+  id         String   @id @default(cuid())
+  name       String?
+  email      String   @unique
+  password   String
+  role       UserRole @default(USER)
+
+  sellerProfileId  String?
+  sellerProfile    SellerProfile?   @relation("UserSellerProfile", fields: [sellerProfileId], references: [id])
+
+  shipperProfileId String?
+  shipperProfile   ShipperProfile?  @relation("UserShipperProfile", fields: [shipperProfileId], references: [id])
+
+  orders     Order[]
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Product {
+  id              String            @id @default(cuid())
+
+  name            String
+  slug            String            @unique
+  description     String?
+
+  price           Decimal           @db.Decimal(10, 2)
+
+  quantity        Int               @default(1)
+  isActive        Boolean           @default(true)
+
+  sellerProfileId  String?
+  sellerProfile    SellerProfile?   @relation(fields: [sellerProfileId], references: [id])
+
+  shipperProfileId String?
+  shipperProfile   ShipperProfile?  @relation(fields: [shipperProfileId], references: [id])
+
+  category        ProductCategory
+
+  imageUrl        String?
+
+  manufacturer    String?
+
+  condition       ProductCondition?
+
+  playerName      String?
+  team            String?
+  year            Int?
+  setName         String?
+  cardNumber      String?
+
+  gradingCompany  GradingCompany?
+  grade           String?
+  certNumber      String?
+
+  orderItems      OrderItem[]
+
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+}
+
+model Order {
+  id               String       @id @default(cuid())
+  orderNumber      Int          @unique @default(autoincrement())
+
+  userId           String
+  user             User         @relation(fields: [userId], references: [id])
+
+  status           OrderStatus  @default(PENDING)
+
+  subtotal         Decimal      @default(0) @db.Decimal(10, 2)
+  shippingTotal    Decimal      @default(0) @db.Decimal(10, 2)
+  taxTotal         Decimal      @default(0) @db.Decimal(10, 2)
+  total            Decimal      @db.Decimal(10, 2)
+
+  stripeSessionId  String?      @unique
+
+  shippingCarrier  String?
+  trackingNumber   String?
+
+  shippingName     String?
+  shippingLine1    String?
+  shippingLine2    String?
+  shippingCity     String?
+  shippingState    String?
+  shippingPostal   String?
+  shippingCountry  String?
+  shippedAt        DateTime?
+  deliveredAt      DateTime?
+
+  items            OrderItem[]
+
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+}
+
+model OrderItem {
+  id           String   @id @default(cuid())
+
+  orderId      String
+  order        Order    @relation(fields: [orderId], references: [id])
+
+  productId    String
+  product      Product  @relation(fields: [productId], references: [id])
+
+  quantity     Int
+
+  priceAtSale  Decimal  @db.Decimal(10, 2)
+
+  shippingCarrier String?
+  trackingNumber  String?
+  shippedAt       DateTime?
+  deliveredAt     DateTime?
+}
+enum SellerProfileType {
+  PERSONAL
+  BUSINESS
+}
+
+model SellerProfile {
+  id        String            @id @default(cuid())
+  name      String            @unique
+  type      SellerProfileType @default(PERSONAL)
+
+  products  Product[]
+  users     User[]            @relation("UserSellerProfile")
+
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+}
+
+model ShipperProfile {
+  id        String    @id @default(cuid())
+  name      String    @unique
+
+  products  Product[]
+  users     User[]            @relation("UserShipperProfile")
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}

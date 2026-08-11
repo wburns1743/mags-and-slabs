@@ -1,0 +1,1 @@
+SELECT "name", "slug", "category", "createdAt" FROM "Product" ORDER BY "createdAt" DESC LIMIT 5;
