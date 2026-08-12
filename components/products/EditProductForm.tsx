@@ -15,6 +15,7 @@ type EditProductFormProps = {
     category: string;
     condition: string;
     imageUrl: string;
+    imageUrls: string[];
     manufacturer: string;
     playerName: string;
     team: string;
@@ -53,6 +54,7 @@ export default function EditProductForm({ product }: EditProductFormProps) {
       category: String(formData.get("category") || "SPORTS"),
       condition: String(formData.get("condition") || "MINT"),
       imageUrl: String(formData.get("imageUrl") || ""),
+      imageUrls: String(formData.get("imageUrls") || "[]"),
       manufacturer: String(formData.get("manufacturer") || ""),
       playerName: String(formData.get("playerName") || ""),
       team: String(formData.get("team") || ""),
@@ -157,7 +159,10 @@ export default function EditProductForm({ product }: EditProductFormProps) {
       </label>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <ProductImageUpload initialImageUrl={product.imageUrl} />
+        <ProductImageUpload
+          initialImageUrl={product.imageUrl}
+          initialImageUrls={product.imageUrls}
+        />
         <input name="manufacturer" placeholder="Manufacturer" defaultValue={product.manufacturer} className="rounded bg-slate-950 p-3 text-white" />
         <input name="playerName" placeholder="Player Name" defaultValue={product.playerName} className="rounded bg-slate-950 p-3 text-white" />
         <input name="team" placeholder="Team" defaultValue={product.team} className="rounded bg-slate-950 p-3 text-white" />

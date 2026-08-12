@@ -56,6 +56,35 @@ function sellerCanManageProduct(session: any, product: any) {
   return false;
 }
 
+function parseImageUrls(rawImageUrls: unknown, fallbackImageUrl: string) {
+  let urls: string[] = [];
+
+  if (Array.isArray(rawImageUrls)) {
+    urls = rawImageUrls.map((url) => String(url));
+  } else if (typeof rawImageUrls === "string") {
+    try {
+      const parsed = JSON.parse(rawImageUrls);
+
+      if (Array.isArray(parsed)) {
+        urls = parsed.map((url) => String(url));
+      }
+    } catch {
+      urls = rawImageUrls
+        .split(",")
+        .map((url) => url.trim())
+        .filter(Boolean);
+    }
+  }
+
+  if (fallbackImageUrl) {
+    urls.unshift(fallbackImageUrl);
+  }
+
+  return Array.from(
+    new Set(urls.map((url) => url.trim()).filter(Boolean))
+  );
+}
+
 async function sellerCanUseAttribution(session: any, sellerProfileId: string, shipperProfileId: string) {
   const sessionSellerProfileId = (session.user as any).sellerProfileId;
   const sessionShipperProfileId = (session.user as any).shipperProfileId;
@@ -147,6 +176,10 @@ export async function PATCH(
       }
     }
 
+    const imageUrls = body.imageUrls !== undefined
+      ? parseImageUrls(body.imageUrls, String(body.imageUrl || ""))
+      : null;
+
     const updateData: any = {};
 
     if (body.name !== undefined) updateData.name = body.name;
@@ -154,7 +187,7 @@ export async function PATCH(
     if (body.price !== undefined && body.price !== "") updateData.price = Number(body.price);
     if (body.quantity !== undefined && body.quantity !== "") updateData.quantity = Number(body.quantity);
     if (body.category !== undefined) updateData.category = body.category;
-    if (body.imageUrl !== undefined) updateData.imageUrl = body.imageUrl || null;
+    if (body.imageUrl !== undefined) updateData.imageUrl = imageUrls ? imageUrls[0] || null : body.imageUrl || null;
     if (body.manufacturer !== undefined) updateData.manufacturer = body.manufacturer || null;
     if (body.condition !== undefined) updateData.condition = body.condition || null;
     if (body.playerName !== undefined) updateData.playerName = body.playerName || null;
@@ -184,6 +217,25 @@ export async function PATCH(
       },
       data: updateData,
     });
+
+    if (imageUrls) {
+      await prisma.productImage.deleteMany({
+        where: {
+          productId: id,
+        },
+      });
+
+      if (imageUrls.length > 0) {
+        await prisma.productImage.createMany({
+          data: imageUrls.map((imageUrl, index) => ({
+            productId: id,
+            imageUrl,
+            sortOrder: index,
+            isPrimary: index === 0,
+          })),
+        });
+      }
+    }
 
     return NextResponse.json(product);
   } catch (error) {

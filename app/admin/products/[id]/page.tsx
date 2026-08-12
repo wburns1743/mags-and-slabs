@@ -15,6 +15,13 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
     where: {
       id,
     },
+    include: {
+      images: {
+        orderBy: {
+          sortOrder: "asc",
+        },
+      },
+    },
   });
 
   if (!dbProduct) {
@@ -38,6 +45,7 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
     category: dbProduct.category,
     condition: dbProduct.condition ?? "MINT",
     imageUrl: dbProduct.imageUrl ?? "",
+    imageUrls: dbProduct.images.map((image) => image.imageUrl),
     manufacturer: dbProduct.manufacturer ?? "",
     playerName: dbProduct.playerName ?? "",
     team: dbProduct.team ?? "",

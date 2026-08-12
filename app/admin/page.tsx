@@ -39,6 +39,7 @@ export default function AdminPage() {
       category: String(formData.get("category") || "SPORTS"),
       condition: String(formData.get("condition") || "MINT"),
       imageUrl: String(formData.get("imageUrl") || ""),
+      imageUrls: String(formData.get("imageUrls") || "[]"),
       manufacturer: String(formData.get("manufacturer") || ""),
       playerName: String(formData.get("playerName") || ""),
       team: String(formData.get("team") || ""),

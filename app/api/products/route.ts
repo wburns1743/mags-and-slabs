@@ -104,6 +104,35 @@ async function createUniqueSlug(name: string) {
   }
 }
 
+function parseImageUrls(rawImageUrls: unknown, fallbackImageUrl: string) {
+  let urls: string[] = [];
+
+  if (Array.isArray(rawImageUrls)) {
+    urls = rawImageUrls.map((url) => String(url));
+  } else if (typeof rawImageUrls === "string") {
+    try {
+      const parsed = JSON.parse(rawImageUrls);
+
+      if (Array.isArray(parsed)) {
+        urls = parsed.map((url) => String(url));
+      }
+    } catch {
+      urls = rawImageUrls
+        .split(",")
+        .map((url) => url.trim())
+        .filter(Boolean);
+    }
+  }
+
+  if (fallbackImageUrl) {
+    urls.unshift(fallbackImageUrl);
+  }
+
+  return Array.from(
+    new Set(urls.map((url) => url.trim()).filter(Boolean))
+  );
+}
+
 export async function GET() {
   const session = await requireStaff();
 
@@ -122,6 +151,11 @@ export async function GET() {
     include: {
       sellerProfile: true,
       shipperProfile: true,
+      images: {
+        orderBy: {
+          sortOrder: "asc",
+        },
+      },
     },
   });
 
@@ -166,6 +200,13 @@ export async function POST(request: Request) {
       }
     }
 
+    const imageUrls = parseImageUrls(
+      body.imageUrls,
+      String(body.imageUrl || "")
+    );
+
+    const primaryImageUrl = imageUrls[0] || null;
+
     const uniqueSlug = await createUniqueSlug(body.name);
 
     const product = await prisma.product.create({
@@ -177,7 +218,7 @@ export async function POST(request: Request) {
         quantity: Number(body.quantity || 1),
         category: body.category,
         condition: body.condition || null,
-        imageUrl: body.imageUrl || null,
+        imageUrl: primaryImageUrl,
         manufacturer: body.manufacturer || null,
         playerName: body.playerName || null,
         team: body.team || null,
@@ -189,6 +230,16 @@ export async function POST(request: Request) {
         certNumber: body.certNumber || null,
         sellerProfileId,
         shipperProfileId,
+        images: {
+          create: imageUrls.map((imageUrl, index) => ({
+            imageUrl,
+            sortOrder: index,
+            isPrimary: index === 0,
+          })),
+        },
+      },
+      include: {
+        images: true,
       },
     });
 

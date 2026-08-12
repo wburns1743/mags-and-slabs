@@ -3,25 +3,31 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "../../../../lib/auth";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 
-const MAX_FILE_SIZE = 6 * 1024 * 1024;
-
-function getFileExtension(fileName: string) {
-  const parts = fileName.split(".");
-  return parts.length > 1 ? parts.pop()?.toLowerCase() || "jpg" : "jpg";
-}
-
-async function requireAdmin() {
+async function requireInventoryUploader() {
   const session = await getServerSession(authOptions);
 
-  if (!session || (session.user as any).role !== "ADMIN") {
+  if (!session) {
+    return null;
+  }
+
+  const role = (session.user as any).role;
+
+  if (role !== "ADMIN" && role !== "STAFF" && role !== "SELLER") {
     return null;
   }
 
   return session;
 }
 
+function getFileExtension(fileName: string) {
+  const parts = fileName.split(".");
+  const extension = parts.length > 1 ? parts.pop() : "";
+
+  return extension ? extension.toLowerCase() : "jpg";
+}
+
 export async function POST(request: Request) {
-  const session = await requireAdmin();
+  const session = await requireInventoryUploader();
 
   if (!session) {
     return NextResponse.json(
@@ -31,12 +37,13 @@ export async function POST(request: Request) {
   }
 
   try {
-    const bucketName = process.env.SUPABASE_PRODUCT_IMAGE_BUCKET || "product-images";
+    const bucket =
+      process.env.SUPABASE_PRODUCT_IMAGE_BUCKET || "product-images";
 
     const formData = await request.formData();
     const file = formData.get("file");
 
-    if (!file || !(file instanceof File)) {
+    if (!(file instanceof File)) {
       return NextResponse.json(
         { error: "No image file provided." },
         { status: 400 }
@@ -45,31 +52,31 @@ export async function POST(request: Request) {
 
     if (!file.type.startsWith("image/")) {
       return NextResponse.json(
-        { error: "Only image files are allowed." },
+        { error: "Only image files can be uploaded." },
         { status: 400 }
       );
     }
 
-    if (file.size > MAX_FILE_SIZE) {
+    const maxSizeBytes = 6 * 1024 * 1024;
+
+    if (file.size > maxSizeBytes) {
       return NextResponse.json(
-        { error: "Image must be 6 MB or smaller." },
+        { error: "Image must be smaller than 6 MB." },
         { status: 400 }
       );
     }
 
     const extension = getFileExtension(file.name);
-    const safeFileName = file.name
-      .toLowerCase()
-      .replace(/[^a-z0-9.]+/g, "-")
-      .replace(/^-|-$/g, "");
+    const timestamp = Date.now();
+    const randomId = crypto.randomUUID();
 
-    const filePath = `products/${Date.now()}-${safeFileName || `product.${extension}`}`;
+    const filePath = `products/${timestamp}-${randomId}.${extension}`;
 
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
     const { error: uploadError } = await supabaseAdmin.storage
-      .from(bucketName)
+      .from(bucket)
       .upload(filePath, buffer, {
         contentType: file.type,
         upsert: false,
@@ -85,18 +92,17 @@ export async function POST(request: Request) {
     }
 
     const { data } = supabaseAdmin.storage
-      .from(bucketName)
+      .from(bucket)
       .getPublicUrl(filePath);
 
     return NextResponse.json({
       imageUrl: data.publicUrl,
-      path: filePath,
     });
   } catch (error) {
     console.error("Product image upload route error:", error);
 
     return NextResponse.json(
-      { error: "Unable to upload product image." },
+      { error: "Image upload failed." },
       { status: 500 }
     );
   }
