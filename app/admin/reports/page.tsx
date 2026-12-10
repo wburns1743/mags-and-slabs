@@ -1,4 +1,7 @@
 ﻿import { prisma } from "../../../lib/prisma";
+import { getServerSession } from "next-auth";
+import { redirect } from "next/navigation";
+import { authOptions } from "../../../lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +17,14 @@ function formatCategory(category: string) {
 }
 
 export default async function AdminReportsPage() {
+
+  const session = await getServerSession(authOptions);
+  const role = String((session?.user as any)?.role || "");
+
+  if (role !== "ADMIN" && role !== "STAFF") {
+    redirect("/admin");
+  }
+
   const orders = await prisma.order.findMany({
     orderBy: {
       createdAt: "desc",

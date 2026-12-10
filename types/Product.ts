@@ -6,5 +6,6 @@
   category: string;
   condition: string;
   imageUrl: string;
+  imageUrls?: string[];
   stockQuantity: number;
 };

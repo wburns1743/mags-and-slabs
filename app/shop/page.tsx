@@ -34,6 +34,16 @@ function formatCondition(condition: string | null) {
     .replace("DAMAGED", "Damaged");
 }
 
+function uniqueUrls(urls: string[]) {
+  return Array.from(
+    new Set(
+      urls
+        .map((url) => url.trim())
+        .filter(Boolean)
+    )
+  );
+}
+
 export default async function ShopPage({ searchParams }: ShopPageProps) {
   const { category } = await searchParams;
 
@@ -44,18 +54,35 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
     orderBy: {
       createdAt: "desc",
     },
+    include: {
+      images: {
+        orderBy: {
+          sortOrder: "asc",
+        },
+      },
+    },
   });
 
-  const products = dbProducts.map((product) => ({
-    id: product.id,
-    name: product.name,
-    slug: product.slug,
-    price: Number(product.price),
-    category: formatCategory(product.category),
-    condition: formatCondition(product.condition),
-    imageUrl: product.imageUrl ?? "/placeholder-card.jpg",
-    stockQuantity: product.quantity,
-  }));
+  const products = dbProducts.map((product) => {
+    const imageUrls = uniqueUrls([
+      ...product.images.map((image) => image.imageUrl),
+      product.imageUrl ?? "",
+    ]);
+
+    const primaryImageUrl = imageUrls[0] || "/placeholder-card.jpg";
+
+    return {
+      id: product.id,
+      name: product.name,
+      slug: product.slug,
+      price: Number(product.price),
+      category: formatCategory(product.category),
+      condition: formatCondition(product.condition),
+      imageUrl: primaryImageUrl,
+      imageUrls,
+      stockQuantity: product.quantity,
+    };
+  });
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-10">

@@ -12,20 +12,22 @@ function formatOrderNumber(orderNumber: number) {
   return `MS-${String(orderNumber).padStart(6, "0")}`;
 }
 
-async function requireAdmin() {
+async function requireReportsAccess() {
   const session = await getServerSession(authOptions);
 
-  if (!session || (session.user as any).role !== "ADMIN") {
+  if (!session) {
     return false;
   }
 
-  return true;
+  const role = (session.user as any).role;
+
+  return role === "ADMIN" || role === "STAFF";
 }
 
 export async function GET() {
-  const isAdmin = await requireAdmin();
+  const hasReportsAccess = await requireReportsAccess();
 
-  if (!isAdmin) {
+  if (!hasReportsAccess) { 
     return NextResponse.json(
       { error: "Unauthorized" },
       { status: 401 }

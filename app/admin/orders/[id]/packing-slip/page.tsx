@@ -1,5 +1,7 @@
 ﻿import Link from "next/link";
+import { getServerSession } from "next-auth";
 import { prisma } from "../../../../../lib/prisma";
+import { authOptions } from "../../../../../lib/auth";
 import PrintButton from "../../../../../components/PrintButton";
 
 type PackingSlipPageProps = {
@@ -15,10 +17,44 @@ function formatOrderNumber(orderNumber: number) {
   return `MS-${String(orderNumber).padStart(6, "0")}`;
 }
 
+async function requireStaff() {
+  const session = await getServerSession(authOptions);
+
+  if (!session) {
+    return null;
+  }
+
+  const role = (session.user as any).role;
+
+  if (role !== "ADMIN" && role !== "STAFF" && role !== "SELLER") {
+    return null;
+  }
+
+  return session;
+}
+
+function isAdmin(session: any) {
+  return (session.user as any).role === "ADMIN";
+}
+
 export default async function PackingSlipPage({
   params,
   searchParams,
 }: PackingSlipPageProps) {
+  const session = await requireStaff();
+
+  if (!session) {
+    return (
+      <div className="mx-auto max-w-3xl p-8">
+        <h1 className="mb-4 text-3xl font-bold">Unauthorized</h1>
+
+        <Link href="/admin/orders">
+          Back to Orders
+        </Link>
+      </div>
+    );
+  }
+
   const { id } = await params;
   const { shipper } = await searchParams;
 
@@ -51,6 +87,48 @@ export default async function PackingSlipPage({
         </Link>
       </div>
     );
+  }
+
+  const viewerShipperProfileId = String(
+    (session.user as any).shipperProfileId || ""
+  );
+
+  if (!isAdmin(session)) {
+    if (!shipper || shipper !== viewerShipperProfileId) {
+      return (
+        <div className="mx-auto max-w-3xl p-8">
+          <h1 className="mb-4 text-3xl font-bold">Packing Slip Not Available</h1>
+
+          <p className="mb-4 text-slate-400">
+            You can only view packing slips assigned to your shipper profile.
+          </p>
+
+          <Link href="/admin/orders">
+            Back to Orders
+          </Link>
+        </div>
+      );
+    }
+
+    const hasMatchingShipperItems = order.items.some(
+      (item) => item.product.shipperProfile?.id === viewerShipperProfileId
+    );
+
+    if (!hasMatchingShipperItems) {
+      return (
+        <div className="mx-auto max-w-3xl p-8">
+          <h1 className="mb-4 text-3xl font-bold">Packing Slip Not Available</h1>
+
+          <p className="mb-4 text-slate-400">
+            This order does not contain items assigned to your shipper profile.
+          </p>
+
+          <Link href="/admin/orders">
+            Back to Orders
+          </Link>
+        </div>
+      );
+    }
   }
 
   const filteredItems = shipper

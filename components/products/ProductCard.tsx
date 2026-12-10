@@ -8,6 +8,10 @@ type ProductCardProps = {
 export default function ProductCard({ product }: ProductCardProps) {
   const isSoldOut = product.stockQuantity <= 0;
   const isLowStock = product.stockQuantity > 0 && product.stockQuantity <= 2;
+  const imageCount = product.imageUrls?.length || (
+    product.imageUrl && product.imageUrl !== "/placeholder-card.jpg" ? 1 : 0
+  );
+  const hasMultipleImages = imageCount > 1;
 
   return (
     <Link href={`/products/${product.slug}`} className="block h-full">
@@ -38,7 +42,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           )}
         </div>
 
-        <div className="flex h-52 items-center justify-center overflow-hidden bg-slate-800 p-3 sm:h-60">
+        <div className="relative flex h-52 items-center justify-center overflow-hidden bg-slate-800 p-3 sm:h-60">
           {product.imageUrl && product.imageUrl !== "/placeholder-card.jpg" ? (
             <img
               src={product.imageUrl}
@@ -49,6 +53,12 @@ export default function ProductCard({ product }: ProductCardProps) {
             <div className="flex h-full w-full items-center justify-center rounded bg-slate-950">
               <span className="text-sm text-slate-500">Image Coming Soon</span>
             </div>
+          )}
+
+          {hasMultipleImages && (
+            <span className="absolute bottom-3 left-3 rounded-full bg-slate-950/85 px-3 py-1 text-xs font-semibold text-slate-200 shadow">
+              {imageCount} photos
+            </span>
           )}
         </div>
 

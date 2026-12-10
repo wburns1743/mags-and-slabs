@@ -13,7 +13,14 @@ type AdminProduct = {
   quantity: number;
   category: string;
   condition: string | null;
+  imageUrl?: string | null;
   isActive: boolean;
+  images?: {
+    id: string;
+    imageUrl: string;
+    sortOrder: number;
+    isPrimary: boolean;
+  }[];
   sellerProfile?: {
     id: string;
     name: string;
@@ -235,78 +242,118 @@ export default function AdminProductList() {
       ) : (
         <>
           <div className="space-y-3">
-            {paginatedProducts.map((product) => (
-              <div
-                key={product.id}
-                className="grid gap-4 rounded border border-slate-800 bg-slate-950 p-4 md:grid-cols-8 md:items-center"
-              >
-                <div className="md:col-span-2">
-                  <p className="font-bold">{product.name}</p>
-                  <p className="break-all text-sm text-slate-500">
-                    {product.slug}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {product.category}
-                  </p>
-                </div>
+            {paginatedProducts.map((product) => {
+              const sortedImages = [...(product.images || [])].sort((a, b) => {
+                if (a.isPrimary && !b.isPrimary) {
+                  return -1;
+                }
 
-                <div>
-                  <p className="text-xs uppercase tracking-wide text-slate-500">
-                    Attribution
-                  </p>
-                  <p className="text-sm font-semibold text-white">
-                    Seller: {product.sellerProfile?.name || "Unassigned"}
-                  </p>
-                  <p className="text-sm text-slate-400">
-                    Shipper: {product.shipperProfile?.name || "Unassigned"}
-                  </p>
-                </div>
+                if (!a.isPrimary && b.isPrimary) {
+                  return 1;
+                }
 
-                <div>
-                  <p className="text-xs uppercase tracking-wide text-slate-500">
-                    Quantity
-                  </p>
-                  <p
-                    className={
-                      product.quantity <= 0
-                        ? "font-bold text-red-300"
-                        : product.quantity <= 2
-                          ? "font-bold text-yellow-300"
-                          : "font-bold text-slate-200"
-                    }
-                  >
-                    {product.quantity}
-                  </p>
-                </div>
+                return a.sortOrder - b.sortOrder;
+              });
 
-                <div>
-                  <p className="text-xs uppercase tracking-wide text-slate-500">
-                    Price
-                  </p>
-                  <p className="font-bold text-green-400">
-                    ${Number(product.price).toLocaleString()}
-                  </p>
-                </div>
+              const primaryImageUrl =
+                sortedImages.find((image) => image.isPrimary)?.imageUrl ||
+                product.imageUrl ||
+                sortedImages[0]?.imageUrl ||
+                "";
 
-                <ProductActiveToggle
-                  productId={product.id}
-                  isActive={product.isActive}
-                />
+              const imageCount = sortedImages.length || (product.imageUrl ? 1 : 0);
 
-                <Link href= {"/admin/products/" + product.id}
-                className="rounded bg-slate-800 px-4 py-3 text-sm font-semibold text-white hover:bg-red-700 disabled:bg-slate-700">
-                  Edit
-                </Link>
-
-                <button
-                  onClick={() => deleteProduct(product.id)}
-                  disabled={deletingId === product.id}
-                  className="rounded bg-slate-800 px-4 py-3 text-sm font-semibold text-white hover:bg-red-700 disabled:bg-slate-700"
+              return (
+                <div
+                  key={product.id}
+                  className="grid gap-4 rounded border border-slate-800 bg-slate-950 p-4 md:grid-cols-9 md:items-center"
                 >
-                  {deletingId === product.id ? "Deleting..." : "Delete"}
-                </button>
-              </div>
-            ))}
+                  <div className="flex items-center gap-3 md:col-span-2">
+                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded border border-slate-800 bg-slate-900">
+                      {primaryImageUrl ? (
+                        <img
+                          src={primaryImageUrl}
+                          alt=""
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center px-2 text-center text-xs text-slate-500">
+                          No image
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <p className="font-bold">{product.name}</p>
+                      <p className="break-all text-sm text-slate-500">
+                        {product.slug}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {product.category}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-400">
+                        {imageCount === 1 ? "1 image" : `${imageCount} images`}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-xs uppercase tracking-wide text-slate-500">
+                      Attribution
+                    </p>
+                    <p className="text-sm font-semibold text-white">
+                      Seller: {product.sellerProfile?.name || "Unassigned"}
+                    </p>
+                    <p className="text-sm text-slate-400">
+                      Shipper: {product.shipperProfile?.name || "Unassigned"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs uppercase tracking-wide text-slate-500">
+                      Quantity
+                    </p>
+                    <p
+                      className={
+                        product.quantity <= 0
+                          ? "font-bold text-red-300"
+                          : product.quantity <= 2
+                            ? "font-bold text-yellow-300"
+                            : "font-bold text-slate-200"
+                      }
+                    >
+                      {product.quantity}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs uppercase tracking-wide text-slate-500">
+                      Price
+                    </p>
+                    <p className="font-bold text-green-400">
+                      ${Number(product.price).toLocaleString()}
+                    </p>
+                  </div>
+
+                  <ProductActiveToggle
+                    productId={product.id}
+                    isActive={product.isActive}
+                  />
+
+                  <Link href={`/admin/products/${product.id}`}>
+                    Edit
+                  </Link>
+
+                  <button
+                    onClick={() => deleteProduct(product.id)}
+                    disabled={deletingId === product.id}
+                    className="rounded bg-slate-800 px-4 py-3 text-sm font-semibold text-white hover:bg-red-700 disabled:bg-slate-700"
+                  >
+                    {deletingId === product.id ? "Deleting..." : "Delete"}
+                  </button>
+                </div>
+              );
+            })}
           </div>
 
           <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
