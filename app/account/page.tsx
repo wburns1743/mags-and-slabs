@@ -111,7 +111,7 @@ export default async function AccountPage() {
           <p className="text-slate-400">No orders yet.</p>
         ) : (
           <div className="space-y-5">
-            {orders.map((order) => (
+            {orders.map((order: any) => (
               <div
                 key={order.id}
                 className="rounded-lg border border-slate-800 bg-slate-950 p-5"
@@ -167,7 +167,7 @@ export default async function AccountPage() {
                 </div>
 
                 <div className="space-y-2">
-                  {order.items.map((item) => (
+                  {order.items.map((item: any) => (
                     <div
                       key={item.id}
                       className="rounded border border-slate-800 bg-slate-900 p-3 text-sm"
