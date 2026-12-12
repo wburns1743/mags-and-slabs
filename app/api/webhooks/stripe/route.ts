@@ -36,6 +36,9 @@ export async function POST(request: Request) {
   let event: Stripe.Event;
 
   try {
+    console.log("Webhook Secret Prefix:", webhookSecret.slice(0, 12));
+    console.log("Signature Header:", signature);
+    console.log("Raw Body Length:", rawBody.length);
     event = stripe.webhooks.constructEvent(
       rawBody,
       signature,
@@ -44,19 +47,14 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Stripe webhook signature verification failed:", error);
 
-    console.log("Webhook Secret Present:", !!webhookSecret);
-console.log("Webhook Secret Starts With:", webhookSecret?.slice(0, 10));
-console.log("Signature Header Present:", !!signature);
-console.log("Signature Header:", signature);
+    console.log("Webhook Secret Prefix:", webhookSecret.slice(0, 12));
+    console.log("Signature Header:", signature);
+    console.log("Raw Body Length:", rawBody.length);
 
-return NextResponse.json(
-  {
-    error: "Invalid webhook signature",
-    webhookSecretPrefix: webhookSecret?.slice(0, 10),
-    signaturePresent: !!signature,
-  },
-  { status: 400 }
-);
+    return NextResponse.json(
+      { error: "Invalid webhook signature" },
+      { status: 400 }
+    );
   }
 
   if (event.type === "checkout.session.completed") {
